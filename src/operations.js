@@ -1,5 +1,4 @@
-import { MAX_ARRAY_INDEX } from './constants.js';
-import { get_type, is_buffer, is_plain_object, valid_array_indices } from './utils.js';
+import { get_type, is_buffer, is_plain_object } from './utils.js';
 
 /**
  * Merges caller-provided operation overrides over the defaults. Iterating the
@@ -62,8 +61,6 @@ const stringify_operations = {
 
 	toStringValue: (value) => value.toString(),
 
-	regExpInfo: (regexp) => ({ source: regexp.source, flags: regexp.flags }),
-
 	valuesOf: (set) => set,
 
 	entriesOf: (map) => map,
@@ -87,8 +84,6 @@ const stringify_operations = {
 	lengthOf: (array) => array.length,
 
 	hasOwn: (value, key) => Object.hasOwn(value, key),
-
-	indicesOf: (array) => valid_array_indices(array),
 
 	shapeOf: (value) => {
 		if (!is_plain_object(value)) return NOT_PLAIN;
@@ -144,8 +139,6 @@ const parse_operations = {
 
 	fromArrayBuffer: (buffer) => buffer,
 
-	fromRegExpInfo: (source, flags) => new RegExp(source, flags),
-
 	fromViewInfo: (tag, buffer, byteOffset, length) => {
 		// A reviver can replace an ArrayBuffer with a length or array-like value,
 		// which a typed array constructor would use to allocate a new buffer.
@@ -167,24 +160,6 @@ const parse_operations = {
 	box: (value) => Object(value),
 
 	createArray: (length) => new Array(length),
-
-	createSparseArray: (length) => {
-		/** @type {any[]} */
-		const array = [];
-
-		// Setting `array.length = length` (or equivalently calling
-		// `new Array(length)`) on an untrusted length is a DoS vector: V8
-		// eagerly allocates a contiguous backing store for array lengths below
-		// ~10^8, so a small payload with a huge declared length can force
-		// arbitrary memory allocation. Touching the largest-possible index
-		// first forces V8 into dictionary-elements mode, where `length` is
-		// just a number and no contiguous allocation occurs.
-		array[MAX_ARRAY_INDEX] = undefined;
-		delete array[MAX_ARRAY_INDEX];
-		array.length = length;
-
-		return array;
-	},
 
 	createObject: () => ({}),
 
